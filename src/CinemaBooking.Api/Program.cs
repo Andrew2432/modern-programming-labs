@@ -1,9 +1,11 @@
 ﻿using CinemaBooking.Api;
+using CinemaBooking.Api.Data;
 using CinemaBooking.App.Services;
 using CinemaBooking.Domain;
 using CinemaBooking.Domain.Extensions;
 using CinemaBooking.Domain.Models;
 using CinemaBooking.Domain.Repositories;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,6 +14,10 @@ builder.Services.AddSingleton(new InMemoryRepository<Screening>());
 builder.Services.AddSingleton(new BookingService(new InMemoryRepository<Ticket>(), _ => { }));
 builder.Services.AddSingleton<IReceiptSender, ConsoleReceiptSender>();
 builder.Services.AddTransient<TicketApplicationService>();
+
+// SQLite через EF Core; рядок підключення лежить в appsettings.json.
+builder.Services.AddDbContext<CinemaDbContext>(options =>
+    options.UseSqlite(builder.Configuration.GetConnectionString("Default")));
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
@@ -61,19 +67,13 @@ app.MapPost("/screenings", (CreateScreeningRequest request, InMemoryRepository<S
     if (string.IsNullOrWhiteSpace(request.MovieTitle) || request.DurationMinutes <= 0)
         return Results.BadRequest(new { error = "Назва фільму не може бути порожньою, тривалість має бути більшою за нуль." });
 
-    // Необов’язковий початковий статус сеансу (за замовчуванням SalesOpen).
-    var status = ScreeningStatus.SalesOpen;
-    if (!string.IsNullOrEmpty(request.Status) &&
-        (!Enum.TryParse(request.Status, ignoreCase: true, out status) || !Enum.IsDefined(status)))
-        return Results.BadRequest(new { error = $"Невідомий статус: {request.Status}." });
-
     try
     {
         var screening = new Screening
         {
             Movie = new Movie { Title = request.MovieTitle, DurationMinutes = request.DurationMinutes },
             Hall = new Hall(request.HallName, request.TotalSeats),   // Hall сам перевіряє назву й кількість місць
-            Status = status                                          // ← ось тут була ScreeningStatus.SalesOpen
+            Status = ScreeningStatus.SalesOpen
         };
 
         lock (sync)
