@@ -12,7 +12,8 @@ public sealed record CreateScreeningRequest(
     string MovieTitle,
     int DurationMinutes,
     string HallName,
-    int TotalSeats);
+    int TotalSeats,
+    string? Status = null);
 
 public sealed record ReserveSeatRequest(
     int Row,

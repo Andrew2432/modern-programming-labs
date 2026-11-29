@@ -1,0 +1,86 @@
+﻿# Порт візьміть з виводу dotnet run (рядок "Now listening on: http://localhost:XXXX").
+@host = http://localhost:5277
+
+### 1. Створити сеанс: 201 Created
+# @name createScreening
+POST {{host}}/screenings
+Content-Type: application/json
+
+{
+  "movieTitle": "Dune",
+  "durationMinutes": 155,
+  "hallName": "Hall 1",
+  "totalSeats": 50
+}
+
+
+### 1. Створити сеанс: 201 Created
+POST {{host}}/screenings
+Content-Type: application/json
+
+{
+  "movieTitle": "Matrix",
+  "durationMinutes": 136,
+  "hallName": "Hall 2",
+  "totalSeats": 50,
+  "status": "Scheduled"
+}
+
+### 2. Список сеансів: 200 OK
+GET {{host}}/screenings
+
+### 3. Один сеанс: 200 OK
+GET {{host}}/screenings/{{createScreening.response.body.$.id}}
+
+### 4. Забронювати місце: 200 OK
+POST {{host}}/screenings/{{createScreening.response.body.$.id}}/reservations
+Content-Type: application/json
+
+{
+  "row": 1,
+  "number": 5,
+  "price": 150
+}
+
+### 5. Те саме місце ще раз: 409 Conflict
+POST {{host}}/screenings/{{createScreening.response.body.$.id}}/reservations
+Content-Type: application/json
+
+{
+  "row": 1,
+  "number": 5,
+  "price": 150
+}
+
+### 6. Сеансу не існує: 404 Not Found
+GET {{host}}/screenings/00000000-0000-0000-0000-000000000000
+
+### 7. Некоректні дані (ряд 0): 400 Bad Request
+POST {{host}}/screenings/{{createScreening.response.body.$.id}}/reservations
+Content-Type: application/json
+
+{
+  "row": 0,
+  "number": 5,
+  "price": 150
+}
+
+### 8. Некоректний сеанс (порожня назва): 400 Bad Request
+POST {{host}}/screenings
+Content-Type: application/json
+
+{
+  "movieTitle": "",
+  "durationMinutes": 120,
+  "hallName": "Hall 1",
+  "totalSeats": 50
+}
+
+### 9. Фільтр за статусом: 200 OK (сеанси зі статусом SalesOpen)
+GET {{host}}/screenings?status=SalesOpen
+
+### 10. Фільтр без збігів: 200 OK, порожній список
+GET {{host}}/screenings?status=Cancelled
+
+### 11. Невідомий статус: 400 Bad Request
+GET {{host}}/screenings?status=abc
