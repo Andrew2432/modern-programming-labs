@@ -13,26 +13,33 @@ Content-Type: application/json
   "totalSeats": 50
 }
 
-
-### 1. Створити сеанс: 201 Created
-POST {{host}}/screenings
+### 2. Забронювати місце 1-5: 200 OK
+POST {{host}}/screenings/{{createScreening.response.body.$.id}}/reservations
 Content-Type: application/json
 
 {
-  "movieTitle": "Matrix",
-  "durationMinutes": 136,
-  "hallName": "Hall 2",
-  "totalSeats": 50,
-  "status": "Scheduled"
+  "row": 1,
+  "number": 5,
+  "price": 150
 }
 
-### 2. Список сеансів: 200 OK
+### 3. Друге місце того самого сеансу (1-6): 200 OK
+POST {{host}}/screenings/{{createScreening.response.body.$.id}}/reservations
+Content-Type: application/json
+
+{
+  "row": 1,
+  "number": 6,
+  "price": 150
+}
+
+### 4. Список сеансів із квитками: 200 OK
 GET {{host}}/screenings
 
-### 3. Один сеанс: 200 OK
+### 5. Один сеанс: 200 OK
 GET {{host}}/screenings/{{createScreening.response.body.$.id}}
 
-### 4. Забронювати місце: 200 OK
+### 6. Те саме місце ще раз: 409 Conflict
 POST {{host}}/screenings/{{createScreening.response.body.$.id}}/reservations
 Content-Type: application/json
 
@@ -42,20 +49,10 @@ Content-Type: application/json
   "price": 150
 }
 
-### 5. Те саме місце ще раз: 409 Conflict
-POST {{host}}/screenings/{{createScreening.response.body.$.id}}/reservations
-Content-Type: application/json
-
-{
-  "row": 1,
-  "number": 5,
-  "price": 150
-}
-
-### 6. Сеансу не існує: 404 Not Found
+### 7. Сеансу не існує: 404 Not Found
 GET {{host}}/screenings/00000000-0000-0000-0000-000000000000
 
-### 7. Некоректні дані (ряд 0): 400 Bad Request
+### 8. Некоректні дані (ряд 0): 400 Bad Request
 POST {{host}}/screenings/{{createScreening.response.body.$.id}}/reservations
 Content-Type: application/json
 
@@ -65,18 +62,7 @@ Content-Type: application/json
   "price": 150
 }
 
-### 8. Некоректний сеанс (порожня назва): 400 Bad Request
-POST {{host}}/screenings
-Content-Type: application/json
-
-{
-  "movieTitle": "",
-  "durationMinutes": 120,
-  "hallName": "Hall 1",
-  "totalSeats": 50
-}
-
-### 9. Фільтр за статусом: 200 OK (сеанси зі статусом SalesOpen)
+### 9. Фільтр за статусом: 200 OK
 GET {{host}}/screenings?status=SalesOpen
 
 ### 10. Фільтр без збігів: 200 OK, порожній список
@@ -84,3 +70,16 @@ GET {{host}}/screenings?status=Cancelled
 
 ### 11. Невідомий статус: 400 Bad Request
 GET {{host}}/screenings?status=abc
+
+### 12. ПІСЛЯ перезапуску API: сеанс і квитки мають зберегтися
+GET {{host}}/screenings
+
+### 13. Видалити сеанс (разом із його квитками): 204 No Content
+# Виконуйте ПІСЛЯ запитів 1-12.
+DELETE {{host}}/screenings/{{createScreening.response.body.$.id}}
+
+### 14. Той самий сеанс після видалення: 404 Not Found
+GET {{host}}/screenings/{{createScreening.response.body.$.id}}
+
+### 15. Видалити неіснуючий сеанс: 404 Not Found
+DELETE {{host}}/screenings/00000000-0000-0000-0000-000000000000
