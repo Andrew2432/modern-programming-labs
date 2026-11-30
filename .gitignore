@@ -211,3 +211,8 @@ FakesAssemblies/
 
 # Згенеровані звіти Lab 7
 **/data/*.json
+
+# Локальна база даних SQLite (Lab 12)
+*.db
+*.db-shm
+*.db-wal
